@@ -36,16 +36,16 @@ public class Servidor {
 
                     if (numero > randomNum) {
                         intentos++;
-                        byte[] resp = ("MAYOR en " + intentos + "\n").getBytes(StandardCharsets.UTF_8);
+                        byte[] resp = ("MAYOR\n").getBytes(StandardCharsets.UTF_8);
                         socket.send(new DatagramPacket(resp, resp.length, recibido.getAddress(), recibido.getPort()));
                     }
                     else if (numero < randomNum) {
                         intentos++;
-                        byte[] resp = ("MENOR en " + intentos + "\n").getBytes(StandardCharsets.UTF_8);
+                        byte[] resp = ("MENOR\n").getBytes(StandardCharsets.UTF_8);
                         socket.send(new DatagramPacket(resp, resp.length, recibido.getAddress(), recibido.getPort()));
                     }
                     else {
-                        byte[] resp = ("ACIERTO en " + intentos +  "\n").getBytes(StandardCharsets.UTF_8);
+                        byte[] resp = ("ACIERTO en " + intentos +  " intentos\n").getBytes(StandardCharsets.UTF_8);
                         socket.send(new DatagramPacket(resp, resp.length, recibido.getAddress(), recibido.getPort()));
                         randomNum = random.nextInt(1, 101);
                         intentos = 0;
