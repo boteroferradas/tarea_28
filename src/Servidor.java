@@ -1,57 +1,71 @@
+import java.io.BufferedReader;
 import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.PrintWriter;
 import java.net.DatagramPacket;
 import java.net.DatagramSocket;
+import java.net.ServerSocket;
+import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.util.Random;
 
 public class Servidor {
     public static void main(String[] args) throws IOException {
-        try (DatagramSocket socket = new DatagramSocket(5555)) { // buzón en el 5555
-            byte[] buffer = new byte[1024];
-
-            Random random = new Random();
-
-            int randomNum = random.nextInt(1, 101);
-            int intentos = 0;
+        try {
+            ServerSocket servidor = new ServerSocket(6666);
 
             while (true) {
-                DatagramPacket recibido = new DatagramPacket(buffer, buffer.length);
-                socket.receive(recibido);
+                System.out.println("Esperando conexiones...");
 
-                String texto = new String(recibido.getData(), 0, recibido.getLength(), StandardCharsets.UTF_8).trim();
+                try (Socket cliente = servidor.accept();
+                     BufferedReader entrada = new BufferedReader(new InputStreamReader(cliente.getInputStream()));
+                     PrintWriter salida = new PrintWriter(cliente.getOutputStream(), true)
+                ) {
+                    System.out.println("Conectado desde " + cliente.getInetAddress());
 
-                if (texto.equalsIgnoreCase("adios")){
-                    byte[] resp = ("OK Hasta luego\n").getBytes(StandardCharsets.UTF_8);
-                    socket.send(new DatagramPacket(resp, resp.length, recibido.getAddress(), recibido.getPort()));
-                    break;
-                }
+                    Random random = new Random();
 
-                else if (!esNumero(texto)) {
-                    byte[] resp = ("ERR Comando no válido\n").getBytes(StandardCharsets.UTF_8);
-                    socket.send(new DatagramPacket(resp, resp.length, recibido.getAddress(), recibido.getPort()));
-                }
+                    int randomNum = random.nextInt(1, 101);
+                    int intentos = 0;
 
-                else if (esNumero(texto)) {
-                    int numero = Integer.parseInt(texto.trim());
+                    while (true) {
+                        String texto = entrada.readLine();
 
-                    if (numero > randomNum) {
-                        intentos++;
-                        byte[] resp = ("MAYOR en " + intentos + "\n").getBytes(StandardCharsets.UTF_8);
-                        socket.send(new DatagramPacket(resp, resp.length, recibido.getAddress(), recibido.getPort()));
-                    }
-                    else if (numero < randomNum) {
-                        intentos++;
-                        byte[] resp = ("MENOR en " + intentos + "\n").getBytes(StandardCharsets.UTF_8);
-                        socket.send(new DatagramPacket(resp, resp.length, recibido.getAddress(), recibido.getPort()));
-                    }
-                    else {
-                        byte[] resp = ("ACIERTO en " + intentos +  "\n").getBytes(StandardCharsets.UTF_8);
-                        socket.send(new DatagramPacket(resp, resp.length, recibido.getAddress(), recibido.getPort()));
-                        randomNum = random.nextInt(1, 101);
-                        intentos = 0;
+                        if (texto == null) {
+                            System.out.println("El cliente se ha desconectado inesperadamente");
+                            break;
+                        }
+
+                        texto = texto.trim();
+
+                        if (texto.equalsIgnoreCase("adios")) {
+                            salida.println("OK, hasta luego");
+                            break;
+
+                        } else if (!esNumero(texto)) {
+                            salida.println("ERR Comando no válido");
+
+                        } else if (esNumero(texto)) {
+                            int numero = Integer.parseInt(texto.trim());
+
+                            if (numero > randomNum) {
+                                intentos++;
+                                salida.println("MAYOR en " + intentos);
+                            } else if (numero < randomNum) {
+                                intentos++;
+                                salida.println("MENOR en " + intentos);
+                            } else {
+                                intentos++;
+                                salida.println("ACIERTO en " + intentos);
+                                randomNum = random.nextInt(1, 101);
+                                intentos = 0;
+                            }
+                        }
                     }
                 }
             }
+        } catch (IOException e) {
+            System.out.println("No se pudo iniciar el servidor en el puerto 6666: " + e.getMessage());
         }
     }
 
