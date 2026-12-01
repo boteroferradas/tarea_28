@@ -1,41 +1,44 @@
+import java.io.BufferedReader;
 import java.io.IOException;
-import java.net.DatagramPacket;
-import java.net.DatagramSocket;
-import java.net.InetAddress;
-import java.net.SocketTimeoutException;
+import java.io.InputStreamReader;
+import java.io.PrintWriter;
+import java.net.*;
 import java.nio.charset.StandardCharsets;
 import java.util.Scanner;
 
 public class Cliente {
     public static void main(String[] args) throws IOException {
-        try (DatagramSocket socket = new DatagramSocket();
-             Scanner teclado = new Scanner(System.in)) {
-
-            socket.setSoTimeout(2000);
-            InetAddress servidor = InetAddress.getByName("localhost");
-            byte[] buffer = new byte[1024];
+        try (Socket socket = new Socket("localhost", 6666);
+             BufferedReader entrada = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
+             PrintWriter salida = new PrintWriter(socket.getOutputStream(),true, StandardCharsets.UTF_8);
+             Scanner teclado = new Scanner(System.in, StandardCharsets.UTF_8)
+        ) {
 
             while (true) {
                 System.out.println("Intenta adivinar el numero del 1 al 100 (escribe ADIOS para salir): ");
-                String entrada = teclado.nextLine();
-                byte[] datos = entrada.getBytes(StandardCharsets.UTF_8);
+                String intento = teclado.nextLine();
 
-                if (entrada.isEmpty()){
+                if (intento.isEmpty()){
                     continue;
                 }
-                socket.send(new DatagramPacket(datos, datos.length, servidor, 5555));
 
-                DatagramPacket respuesta = new DatagramPacket(buffer, buffer.length);
+                salida.println(intento);
 
                 try {
-                    socket.receive(respuesta);
-                    System.out.println(new String(buffer, 0, respuesta.getLength(), StandardCharsets.UTF_8));
+                    String respuesta = entrada.readLine();
+
+                    if (respuesta == null) {
+                        System.out.println("El servidor ha cerrado la conexion");
+                        break;
+                    }
+                    System.out.println(respuesta);
+
+                    if (intento.equalsIgnoreCase("adios") && respuesta.equalsIgnoreCase("ok, hasta luego")) {
+                        break;
+                    }
+
                 } catch (SocketTimeoutException e) {
                     System.out.println("Sin respuesta: se perdió el paquete o el servidor no está");
-                }
-
-                if (entrada.equalsIgnoreCase("adios")) {
-                    break;
                 }
             }
         }
